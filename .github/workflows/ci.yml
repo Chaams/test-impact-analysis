@@ -27,4 +27,5 @@ jobs:
           python ../tool/evaluate.py --limit 60 --seed 1 > evaluation.log
           cat .tia/evaluation.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        with: { name: evaluation, path: qistas/.tia/evaluation.json, include-hidden-files: true }
+        with: { name: evaluation, path: "qistas/.tia/evaluation.json
+qistas/evaluation.log", include-hidden-files: true }
