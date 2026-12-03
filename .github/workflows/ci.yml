@@ -1,0 +1,30 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+  # Measures the selection on a real project, at a fixed commit and seed, so the README figures can be checked.
+  evaluate-on-qistas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - uses: actions/checkout@v4
+        with: { repository: Chaams/qistas, ref: 7d160255a462b403baad41b84f45fd03b2f05676, path: qistas, fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r tool/requirements.txt -e "qistas[dev]"
+      - working-directory: qistas
+        run: |
+          python ../tool/tia.py record --source qistas
+          python ../tool/evaluate.py --limit 60 --seed 1 > evaluation.log
+          cat .tia/evaluation.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: evaluation, path: qistas/.tia/evaluation.json, include-hidden-files: true }
