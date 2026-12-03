@@ -26,18 +26,25 @@ Functions are compared by syntax tree, so moved lines and comments do not matter
 `evaluate.py` injects small bugs one at a time in a temporary clone (flipped comparison, `+` for `-`, `and` for `or`,
 `True` for `False`), runs the full suite, then the selection, and compares.
 
-On [Qistas](https://github.com/Chaams/qistas) at commit `7d16025` (118 tests, seed 1, Windows, 2 December 2026):
+On [Qistas](https://github.com/Chaams/qistas) at commit `7d16025` (118 tests, seed 1, December 2026):
 
-| | |
-|---|---|
-| Bugs injected | 60, out of 175 possible |
-| Detected by the full suite | 40 |
-| Detected by the selection | 40, none missed |
-| Tests run by the selection, on average | 15.2 % |
+| | My PC (Windows) | CI (Linux) |
+|---|---|---|
+| Bugs injected, out of 175 possible | 60 | 60 |
+| Detected by the full suite | 40 | 38 |
+| Detected by the selection | 40, none missed | 38, none missed |
+| Tests run by the selection, on average | 15.2 % | 15.2 % |
 
-How to read it: 40 out of 40 is a small sample. The real miss rate could still be around 7 % (rule of three, 95 %).
-The 20 other bugs escaped the full suite too, which says something about the suite, not about the selection.
-The share counts tests, not seconds. CI repeats this measure on every push.
+The 60 bugs are the same on both sides. Two of them depend on where the suite runs:
+- `runner.py`, `_commit`: the bug sits after an early return on `GITHUB_SHA`. GitHub Actions sets that variable, so CI
+  never reaches it. I reproduced both results on Windows by setting and removing the variable.
+- `targets/http.py`, `wait_healthy`: on my PC a connection to a closed port takes about 2 seconds to fail, longer than
+  the 0.2 s deadline of the test, and the bug becomes an endless loop. When the refusal is immediate, the code raises
+  the expected error and the bug survives. I checked this with a simulated refusal, not on the CI machine itself.
+
+How to read it: 40 out of 40, or 38 out of 38, is a small sample. The real miss rate could still be around 8 % (rule of
+three, 95 %). The 20 or 22 other bugs escaped the full suite too, which says something about the suite, not about the selection.
+The share counts tests, not seconds. CI repeats this measure on every push and keeps the log in the `evaluation` artifact.
 
 The first measure I got was 60 out of 60, and it was wrong: another program held the port that one Qistas test needs,
 so that test failed every time. The script now runs the suite once more at the end, without any bug, and refuses to
